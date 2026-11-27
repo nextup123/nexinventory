@@ -1,0 +1,21 @@
+{
+  "name": "nextup-inventory",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Nextup inventory: IT gadgets, panel items and robot items. Signs in with your Nextup hub account; the data lives in nextup-hub-api.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}
