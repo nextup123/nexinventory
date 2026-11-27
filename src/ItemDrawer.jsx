@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { CAT_ICON, Condition, Icon, Overlay, fmtMoney, fmtNum, fmtWhen, useToast } from './ui'
 
-const EMPTY = { name: '', quantity: '', unit: 'pcs', type: '', make: '', model: '', payloadKg: '', specs: '', location: '', condition: 'working', minQuantity: '', assignedTo: '', serials: '', supplier: '', purchasedOn: '', unitPrice: '', notes: '' }
+const EMPTY = { name: '', quantity: '', unit: 'pcs', tracking: '', type: '', make: '', model: '', payloadKg: '', specs: '', location: '', condition: 'working', minQuantity: '', assignedTo: '', serials: '', supplier: '', purchasedOn: '', unitPrice: '', notes: '' }
 const fromItem = (d) => Object.fromEntries(Object.keys(EMPTY).map((k) => [k, d[k] == null ? '' : String(d[k])]))
 
 export default function ItemDrawer({ api, meta, category, item, can, onClose, onSaved, onDelete }) {
   const toast = useToast()
   const isNew = !item
   const [full, setFull] = useState(item)
-  const [f, setF] = useState(item ? fromItem(item) : { ...EMPTY, unit: category.key === 'robot' ? 'Nos' : 'pcs' })
+  const [f, setF] = useState(item ? fromItem(item) : { ...EMPTY, unit: category.example?.unit || 'pcs', tracking: category.tracking || 'unit' })
   const [editing, setEditing] = useState(isNew)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -19,7 +19,7 @@ export default function ItemDrawer({ api, meta, category, item, can, onClose, on
 
   // The list leaves out the history: fetch the whole item.
   useEffect(() => { if (item) api.get(`/inventory/${item._id}`).then((r) => { setFull(r.item) }).catch(() => {}) }, [api, item])
-  useEffect(() => { if (!isNew && full && (full.serials || full.supplier || full.purchasedOn || full.unitPrice != null || full.notes)) setMore(true) }, [isNew, full])
+  useEffect(() => { if (!isNew) setMore(true) }, [isNew])
 
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const save = async (e, again) => {
@@ -27,12 +27,12 @@ export default function ItemDrawer({ api, meta, category, item, can, onClose, on
     setBusy(true); setError('')
     try {
       const body = { ...f }
-      if (category.key !== 'robot' && !body.payloadKg) delete body.payloadKg
+      if (!body.payloadKg) delete body.payloadKg
       if (isNew) {
         const r = await api.post('/inventory', { ...body, category: category.key })
         toast(`Added ${r.item.name} (${r.item.ref})`)
         onSaved()
-        if (again) { setF((x) => ({ ...EMPTY, unit: x.unit, type: x.type, location: x.location, condition: x.condition })); document.querySelector('.drawer input[name=name]')?.focus() } else onClose()
+        if (again) { setF((x) => ({ ...EMPTY, unit: x.unit, type: x.type, location: x.location, condition: x.condition, tracking: x.tracking })); document.querySelector('.drawer input[name=name]')?.focus() } else onClose()
       } else {
         const r = await api.patch(`/inventory/${item._id}`, body)
         setFull(r.item); setF(fromItem(r.item)); setEditing(false)
@@ -66,8 +66,8 @@ export default function ItemDrawer({ api, meta, category, item, can, onClose, on
     <Overlay onClose={onClose} label={isNew ? 'Add item' : item.name}>
       <div className="drawer-head">
         <div>
-          <span className="eyebrow"><I /> {isNew ? `New in ${category.label}` : `${full?.ref} · ${category.label}`}</span>
-          <h2>{isNew ? 'Add item' : full?.name}</h2>
+          <span className="eyebrow"><I /> {isNew ? category.label : `${full?.ref} · ${category.label}`}</span>
+          <h2>{isNew ? `Add to ${category.label.toLowerCase()}` : full?.name}</h2>
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close"><Icon.close /></button>
       </div>
@@ -75,32 +75,38 @@ export default function ItemDrawer({ api, meta, category, item, can, onClose, on
       {editing ? (
         <form className="drawer-body form" onSubmit={save}>
           <div className="grid2">
-            {field('name', 'Name', { required: true, wide: true, autoFocus: true, placeholder: category.example?.name })}
-            {field('quantity', 'Quantity', { required: true, type: 'number', min: 0, step: 1, inputMode: 'numeric', placeholder: '0' })}
-            <label><span>Unit</span>
+            {field('name', 'What is it', { required: true, wide: true, autoFocus: true, placeholder: category.example?.name })}
+            {field('quantity', 'How many', { required: true, type: 'number', min: 0, step: 1, inputMode: 'numeric', placeholder: '0' })}
+            <label><span>Counted in</span>
               <select value={f.unit} onChange={set('unit')}>
-                {[...new Set(['pcs', 'Nos', 'sets', 'boxes', 'm', 'kg', 'pairs', f.unit])].filter(Boolean).map((u) => <option key={u}>{u}</option>)}
+                {[...new Set(['pcs', 'Nos', 'sets', 'boxes', 'm', 'kg', 'sheets', 'litres', 'pairs', f.unit])].filter(Boolean).map((u) => <option key={u}>{u}</option>)}
               </select>
             </label>
-            {field('type', 'Type', { list: `types-${category.key}`, placeholder: category.types[0] })}
-            <datalist id={`types-${category.key}`}>{category.types.map((t) => <option key={t} value={t} />)}</datalist>
-            <label><span>Condition</span>
-              <select value={f.condition} onChange={set('condition')}>{meta.conditions.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
-            </label>
-            {field('make', 'Make / brand', { placeholder: category.example?.make })}
-            {field('model', 'Model', { placeholder: category.example?.model })}
-            {category.key === 'robot' && field('payloadKg', 'Payload (kg)', { type: 'number', min: 0, step: 'any', inputMode: 'decimal', placeholder: '20' })}
-            {field('specs', 'Specs', { wide: category.key !== 'robot', placeholder: category.example?.specs })}
-            {field('location', 'Location', { placeholder: category.example?.location })}
-            {field('minQuantity', 'Minimum stock', { type: 'number', min: 0, step: 1, inputMode: 'numeric', placeholder: 'Warn below…' })}
-            {field('assignedTo', category.key === 'it' ? 'Assigned to (person or team)' : 'Assigned to', { wide: true })}
           </div>
-          {!more ? <button type="button" className="link more" onClick={() => setMore(true)}><Icon.plus /> Serial numbers, supplier, price, notes</button> : (
-            <div className="grid2">
-              {field('serials', 'Serial numbers', { textarea: true, wide: true, rows: 2, placeholder: 'One per line, or separated by commas' })}
+          {!more ? <button type="button" className="link more" onClick={() => setMore(true)}><Icon.plus /> More details (make, model, where it is, minimum stock…)</button> : (
+            <div className="grid2 more-box">
+              {field('type', 'Type', { list: `types-${category.key}`, placeholder: category.types[0] })}
+              <datalist id={`types-${category.key}`}>{category.types.map((t) => <option key={t} value={t} />)}</datalist>
+              <label><span>Condition</span>
+                <select value={f.condition} onChange={set('condition')}>{meta.conditions.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select>
+              </label>
+              {field('make', 'Make / brand', { placeholder: category.example?.make })}
+              {field('model', 'Model', { placeholder: category.example?.model })}
+              {field('specs', 'Specs', { wide: true, placeholder: category.example?.specs })}
+              {field('location', 'Where it is kept', { placeholder: category.example?.location })}
+              {field('minQuantity', 'Warn me below', { type: 'number', min: 0, step: 1, inputMode: 'numeric', placeholder: 'e.g. 5' })}
+              <label className="wide"><span>When it goes into a project</span>
+                <select value={f.tracking} onChange={set('tracking')}>
+                  <option value="unit">Give each piece its own tag</option>
+                  <option value="lot">One tag for the whole lot (nuts, bolts, cable…)</option>
+                </select>
+              </label>
+              {field('assignedTo', 'Given to (person or team)', { wide: true })}
+              {f.payloadKg !== '' && field('payloadKg', 'Payload (kg)', { type: 'number', min: 0, step: 'any' })}
+              {field('serials', 'Serial numbers', { textarea: true, wide: true, rows: 2, placeholder: 'One per line' })}
               {field('supplier', 'Supplier')}
-              {field('purchasedOn', 'Purchased on', { type: 'date' })}
-              {field('unitPrice', 'Unit price (₹)', { type: 'number', min: 0, step: 'any', inputMode: 'decimal' })}
+              {field('purchasedOn', 'Bought on', { type: 'date' })}
+              {field('unitPrice', 'Price each (₹)', { type: 'number', min: 0, step: 'any', inputMode: 'decimal' })}
               <div />
               {field('notes', 'Notes', { textarea: true, wide: true })}
             </div>
@@ -108,14 +114,14 @@ export default function ItemDrawer({ api, meta, category, item, can, onClose, on
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="drawer-foot">
             {!isNew && <button type="button" className="btn ghost" onClick={() => { setEditing(false); setF(fromItem(full)); setError('') }}>Cancel</button>}
-            {isNew && <button type="button" className="btn ghost" onClick={(e) => save(e, true)} disabled={busy}>Save and add another</button>}
-            <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : isNew ? 'Add item' : 'Save changes'}</button>
+            {isNew && <button type="button" className="btn ghost" onClick={(e) => save(e, true)} disabled={busy}>Add, then another</button>}
+            <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : isNew ? 'Add' : 'Save changes'}</button>
           </div>
         </form>
       ) : full && (
         <div className="drawer-body">
           <div className="big-qty">
-            <div><b className={full.low ? 'warn' : ''}>{fmtNum(full.quantity)}</b><span>{full.unit} in stock{full.minQuantity != null && ` · minimum ${full.minQuantity}`}</span></div>
+            <div><b className={full.low ? 'warn' : ''}>{fmtNum(full.quantity)}</b><span>{full.unit} in the store{full.minQuantity != null && ` · warn below ${full.minQuantity}`}</span></div>
             <Condition value={full.condition} labels={condLabels} />
           </div>
           {can.manage && (
@@ -131,9 +137,18 @@ export default function ItemDrawer({ api, meta, category, item, can, onClose, on
           )}
           {error && <p className="form-error" role="alert">{error}</p>}
           <dl className="facts">
-            {[['Type', full.type], ['Make', full.make], ['Model', full.model], ['Payload', full.payloadKg != null ? `${full.payloadKg} kg` : ''], ['Specs', full.specs], ['Location', full.location], ['Assigned to', full.assignedTo], ['Supplier', full.supplier], ['Purchased on', full.purchasedOn], ['Unit price', full.unitPrice != null ? fmtMoney(full.unitPrice) : ''], ['Stock value', full.unitPrice ? fmtMoney(full.unitPrice * full.quantity) : '']]
+            {[['Type', full.type], ['Make', full.make], ['Model', full.model], ['Payload', full.payloadKg != null ? `${full.payloadKg} kg` : ''], ['Specs', full.specs], ['Location', full.location], ['Tags in projects', full.tracking === 'lot' ? 'One per lot' : 'One per piece'], ['Assigned to', full.assignedTo], ['Supplier', full.supplier], ['Purchased on', full.purchasedOn], ['Unit price', full.unitPrice != null ? fmtMoney(full.unitPrice) : ''], ['Stock value', full.unitPrice ? fmtMoney(full.unitPrice * full.quantity) : '']]
               .filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           </dl>
+          {full.allocations?.length > 0 && (
+            <div className="block">
+              <h4><Icon.tag /> Out in projects, with tags</h4>
+              <ul className="alloc">
+                {full.allocations.map((x, i) => <li key={i}><span>{x.project ? `${x.project.ref} · ${x.project.name}` : 'Registered in the store'}</span><b>{fmtNum(x.quantity)} {full.unit}</b></li>)}
+              </ul>
+              <p className="faint small">Taken out of this count when they were tagged. See them in the hub's Assets.</p>
+            </div>
+          )}
           {full.serials && <div className="block"><h4>Serial numbers</h4><p className="mono small pre">{full.serials}</p></div>}
           {full.notes && <div className="block"><h4>Notes</h4><p className="pre">{full.notes}</p></div>}
           <div className="block">

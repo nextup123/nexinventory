@@ -27,7 +27,13 @@ export const Icon = {
   refresh: svg(<><path d="M20 11a8 8 0 10-2.3 5.7" /><path d="M20 5v6h-6" /></>),
   history: svg(<><path d="M3 12a9 9 0 103-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></>),
 }
-export const CAT_ICON = { it: Icon.monitor, panel: Icon.panel, robot: Icon.robot }
+Icon.bolt = svg(<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" />)
+Icon.layers = svg(<><path d="M12 4l8 4-8 4-8-4z" /><path d="M4 12l8 4 8-4M4 16l8 4 8-4" /></>)
+Icon.nut = svg(<><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z" /><circle cx="12" cy="12" r="3.2" /></>)
+Icon.factory = svg(<><path d="M3 20V10l5 3v-3l5 3v-3l5 3V5h3v15z" /><path d="M7 17h2M12 17h2" /></>)
+Icon.more = svg(<><circle cx="6" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="18" cy="12" r="1.2" /></>)
+Icon.tag = svg(<><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.3" /></>)
+export const CAT_ICON = new Proxy({ it: Icon.monitor, electrical: Icon.bolt, raw_material: Icon.layers, mechanical: Icon.nut, machinery: Icon.factory }, { get: (o, k) => o[k] || Icon.grid })
 
 export function Logo({ size = 28 }) {
   return <img src="./mark.svg" alt="" width={size} height={size} className="logo" />
@@ -86,7 +92,7 @@ export function Confirm({ title, text, action = 'Delete', onConfirm, onClose, bu
   )
 }
 
-export function Menu({ label, icon: I, children, align = 'right' }) {
+export function Menu({ label, icon: I, children, align = 'right', plain, iconOnly }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   useEffect(() => {
@@ -98,7 +104,7 @@ export function Menu({ label, icon: I, children, align = 'right' }) {
   }, [open])
   return (
     <div className="menu" ref={ref}>
-      <button className="btn ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu">{I && <I />}<span>{label}</span></button>
+      <button className={plain ? 'link' : iconOnly ? 'icon-btn' : 'btn ghost'} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}>{I && <I />}{!iconOnly && <span>{label}</span>}</button>
       {open && <div className={`menu-list ${align}`} role="menu" onClick={() => setOpen(false)}>{children}</div>}
     </div>
   )

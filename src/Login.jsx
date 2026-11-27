@@ -46,9 +46,9 @@ export default function Login({ onSignedIn, theme, toggleTheme, notice }) {
         <span className="mono">Nextup Robotics</span>
         <h1>Everything we own,<br /><span className="muted">counted.</span></h1>
         <ul>
-          <li><Icon.monitor /><span>IT gadgets</span><em>CPUs, monitors, keyboards…</em></li>
-          <li><Icon.panel /><span>Panel items</span><em>SMPS, drives, motors…</em></li>
-          <li><Icon.robot /><span>Robot items</span><em>Robots, controllers, spares…</em></li>
+          <li><Icon.monitor /><span>IT</span><em>CPUs, monitors, keyboards…</em></li>
+          <li><Icon.bolt /><span>Electrical &amp; electronics</span><em>SMPS, drives, motors, relays…</em></li>
+          <li><Icon.nut /><span>Mechanical, raw material, machinery</span><em>Bolts, bar stock, lathes…</em></li>
         </ul>
       </div>
       <form className="login-card" onSubmit={submit}>

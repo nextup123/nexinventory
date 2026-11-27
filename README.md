@@ -1,15 +1,26 @@
 # Nextup inventory
 
-A separate app for what Nextup owns, in three groups:
+A separate app for what Nextup owns, in five groups:
 
-1. **IT gadgets**: CPUs, monitors, keyboards, mice, laptops, printers, switches…
-2. **Panel items**: SMPS, servo drives, stepper drivers, VFDs, motors, PLCs, relays, MCBs, sensors…
-3. **Robot items**: robots (e.g. 20 kg payload robot, 6 Nos; 5 kg payload robot, 3 Nos), controllers, teach pendants, spares…
+1. **IT**: CPUs, monitors, keyboards, mice, laptops, printers, switches…
+2. **Electrical & electronics**: SMPS, servo drives, motors, PLCs, relays, MCBs, sensors, controllers…
+3. **Raw material**: aluminium and steel bar, plate, sheet, cable by the metre…
+4. **Mechanical**: nuts, bolts, screws, washers, bearings, gearboxes, joint modules…
+5. **Machinery**: lathe, VMC, welding machines, compressors…
+
+(Before 1.1 there were three groups. Items in "Panel items" moved to Electrical; "Robot items" moved to
+Mechanical, except controllers and teach pendants, which moved to Electrical. Their refs, PNL-3 and RBT-2,
+did not change. Old links like #/panel still open the right group.)
 
 For each group you can add, edit, delete and search items (name and quantity, plus optional type,
 make, model, payload, specs, unit, location, condition, minimum stock, assigned to, serials, supplier,
 purchase date, price, notes), take stock in and out with a note (every change is kept in the item's
-history), upload a CSV, and export **PDF** or **Excel**.
+history), upload a CSV, and export **PDF** or **Excel**. Each item also says how it gets tagged when it
+goes into a project: one tag per piece (a servo drive) or one tag for the lot (40 bolts).
+
+This app is for quick entry into the store. Building a project's tree (project › panel › relays, robot
+arm › joint › bolts) with a tag on every part happens in the **company hub dashboard**, on the project's
+**Assets** tab: taking parts there lowers the counts here, and each item shows where its tagged pieces went.
 
 It has no data of its own: everything is stored in the Nextup hub API (`nextup-hub-api` **1.10.0 or
 newer**) on Render, in MongoDB. The hub's address, `https://nexhub-x2s6.onrender.com`, is built in.
@@ -46,7 +57,7 @@ The hidden super user can do everything. The table lives in the API's `src/permi
 
 ## CSV import
 
-Press **Import CSV** on a group's page (or on Overview, with a `category` column: IT, Panel or Robot).
+Press **Import a CSV** in a group's ⋯ menu (or on Home, with a `category` column: IT, Electrical, Raw material, Mechanical or Machinery).
 Download the template, or use your own sheet: only `name` and `quantity` are needed and headers can be
 loose (*Item*, *Qty*, *Nos*, *Brand*, *Model no*, *Remarks*…). In Excel: **File › Save as › CSV UTF-8**.
 The file is checked first and nothing is saved until you press **Import**. Items already in the

@@ -60,7 +60,7 @@ export default function ImportDialog({ api, meta, category, onClose, onDone }) {
               <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={(e) => { pick(e.target.files[0]); e.target.value = '' }} />
               <Icon.file />
               {file ? <div><b>{file.name}</b><span className="faint">{file.rows} row{file.rows === 1 ? '' : 's'} · click to choose another</span></div>
-                : <div><b>Drop a CSV file here, or click to choose</b><span className="faint">Needs at least a <code>name</code> and a <code>quantity</code> column{category ? '' : ', and a category column (IT, Panel or Robot)'}</span></div>}
+                : <div><b>Drop a CSV file here, or click to choose</b><span className="faint">Needs at least a <code>name</code> and a <code>quantity</code> column{category ? '' : ', and a category column (IT, Electrical, Raw material, Mechanical or Machinery)'}</span></div>}
             </div>
             <div className="import-opts">
               <button className="link" onClick={template}><Icon.download /> Download the template{category ? ` for ${category.label.toLowerCase()}` : ''}</button>
@@ -73,7 +73,7 @@ export default function ImportDialog({ api, meta, category, onClose, onDone }) {
                 </select>
               </div>
             </div>
-            <p className="faint small">Columns can be named loosely: <i>Item</i>, <i>Qty</i>, <i>Nos</i>, <i>Brand</i>, <i>Model no</i>, <i>Remarks</i>… Optional: unit, type, make, model, {category?.key === 'robot' || !category ? 'payloadKg, ' : ''}specs, location, condition, minQuantity, assignedTo, serials, supplier, purchasedOn, unitPrice, notes.</p>
+            <p className="faint small">Columns can be named loosely: <i>Item</i>, <i>Qty</i>, <i>Nos</i>, <i>Brand</i>, <i>Model no</i>, <i>Remarks</i>… Optional: unit, tracking (each piece / lot), type, make, model, specs, location, condition, minQuantity, assignedTo, serials, supplier, purchasedOn, unitPrice, notes.</p>
           </>
         )}
 

@@ -6,8 +6,9 @@ import Overview from './Overview'
 import Inventory from './Inventory'
 
 const ROLE = { founder: 'Founder', hr: 'HR', lead: 'Lead', employee: 'Employee', superuser: 'Admin' }
-const PAGES = ['overview', 'it', 'panel', 'robot']
-const pageFromHash = () => { const p = window.location.hash.replace(/^#\/?/, ''); return PAGES.includes(p) ? p : 'overview' }
+// Links from before 1.1 (three groups) still land somewhere sensible.
+const OLD = { panel: 'electrical', robot: 'mechanical' }
+const pageFromHash = () => { const p = window.location.hash.replace(/^#\/?/, ''); return OLD[p] || p || 'overview' }
 
 function useTheme() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'light')
@@ -80,7 +81,7 @@ function Shell({ session, signOut, theme, toggleTheme }) {
   const go = (p) => { window.location.hash = `/${p}` }
   const cats = meta?.categories || []
   const count = (k) => summary?.find((s) => s.key === k)?.items
-  const nav = [{ key: 'overview', label: 'Overview', icon: Icon.grid }, ...cats.map((c) => ({ key: c.key, label: c.label, icon: CAT_ICON[c.key], count: count(c.key) }))]
+  const nav = [{ key: 'overview', label: 'Home', icon: Icon.grid }, ...cats.map((c) => ({ key: c.key, label: c.short, icon: CAT_ICON[c.key], count: count(c.key) }))]
 
   return (
     <div className="shell">
@@ -88,7 +89,7 @@ function Shell({ session, signOut, theme, toggleTheme }) {
         <div className="brand"><Logo /><div><b>Nextup</b><span className="mono">Inventory</span></div></div>
         <nav>
           {nav.map((n) => (
-            <a key={n.key} href={`#/${n.key}`} className={page === n.key ? 'on' : ''} aria-current={page === n.key ? 'page' : undefined}>
+            <a key={n.key} href={`#/${n.key}`} className={page === n.key || (n.key === 'overview' && !cats.some((c) => c.key === page)) ? 'on' : ''} aria-current={page === n.key ? 'page' : undefined}>
               <n.icon /><span>{n.label}</span>{n.count != null && <em>{n.count}</em>}
             </a>
           ))}
@@ -112,14 +113,14 @@ function Shell({ session, signOut, theme, toggleTheme }) {
           {!session.open && <button className="icon-btn" onClick={() => signOut()} aria-label="Sign out"><Icon.logout /></button>}
         </div>
         <nav className="tabs">
-          {nav.map((n) => <a key={n.key} href={`#/${n.key}`} className={page === n.key ? 'on' : ''}>{n.key === 'overview' ? 'Overview' : cats.find((c) => c.key === n.key)?.short}</a>)}
+          {nav.map((n) => <a key={n.key} href={`#/${n.key}`} className={page === n.key ? 'on' : ''}>{n.key === 'overview' ? 'Home' : cats.find((c) => c.key === n.key)?.short}</a>)}
         </nav>
       </header>
 
       <main className="main">
         {error ? <div className="empty big"><Icon.alert /><h3>Inventory is not available</h3><p className="muted">{error}</p></div>
           : !meta ? <div className="loading"><span className="spinner" />{waking ? 'Waking the hub on Render, this can take up to a minute…' : 'Loading…'}</div>
-            : page === 'overview' ? <Overview api={api} meta={meta} summary={summary} go={go} reload={loadSummary} user={session.user} can={can} />
+            : page === 'overview' || !cats.some((c) => c.key === page) ? <Overview api={api} meta={meta} summary={summary} go={go} reload={loadSummary} user={session.user} can={can} />
               : <Inventory key={page} api={api} meta={meta} category={cats.find((c) => c.key === page)} can={can} onChanged={loadSummary} />}
       </main>
     </div>
