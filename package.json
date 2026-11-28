@@ -1,7 +1,7 @@
 {
   "name": "nextup-inventory",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Nextup inventory: IT gadgets, panel items and robot items. Signs in with your Nextup hub account; the data lives in nextup-hub-api.",
   "type": "module",
   "scripts": {

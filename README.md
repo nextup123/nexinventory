@@ -67,3 +67,8 @@ alone: you choose.
 ## Shortcuts
 
 `/` search, `n` add an item.
+
+## 1.2: Everything page and Assign to project
+**Everything** lists every item from every group on one page. **Assign to project** (on Home and on every list page) opens a box where you tick
+many items at once, set how many of each, and send them to a project, optionally into a component (Panel, Computer…). Each item shows
+"N in projects". The history on both sides records the move. This needs nextup-hub-api 1.12.

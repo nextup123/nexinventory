@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { CAT_ICON, Icon, Menu, fmtNum, useToast } from './ui'
 import ImportDialog from './ImportDialog'
+import AssignDialog from './AssignDialog'
 
 export default function Overview({ api, meta, summary, go, reload, user, can }) {
   const toast = useToast()
   const [low, setLow] = useState(null)
   const [importing, setImporting] = useState(false)
+  const [assigning, setAssigning] = useState(false)
   const catLabel = Object.fromEntries(meta.categories.map((c) => [c.key, c.label]))
   useEffect(() => { api.get('/inventory', { low: 1, sort: 'quantity' }).then((r) => setLow(r.items), () => setLow([])) }, [api, summary])
 
@@ -19,7 +21,8 @@ export default function Overview({ api, meta, summary, go, reload, user, can }) 
     <div className="page calm">
       <div className="hello">
         <h1>Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
-        <p className="muted">{summary ? <>The store has <b>{fmtNum(total.items)}</b> kinds of things. Pick a group to add or update one.</> : 'Loading…'}</p>
+        <p className="muted">{summary ? <>The store has <b>{fmtNum(total.items)}</b> kinds of things. Pick a group to add or update one, or <a href="#/all">see everything</a>.</> : 'Loading…'}</p>
+        {can.assign && total.items > 0 && <button className="btn primary hello-cta" onClick={() => setAssigning(true)}><Icon.send /><span>Assign to a project</span></button>}
       </div>
 
       <div className="tiles">
@@ -59,6 +62,7 @@ export default function Overview({ api, meta, summary, go, reload, user, can }) 
         </Menu>
       </div>
 
+      {assigning && <AssignDialog api={api} meta={meta} category={null} onClose={() => setAssigning(false)} onDone={reload} />}
       {importing && <ImportDialog api={api} meta={meta} category={null} onClose={() => setImporting(false)} onDone={reload} />}
     </div>
   )

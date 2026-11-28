@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CAT_ICON, Condition, Confirm, Icon, Menu, fmtNum, useToast } from './ui'
 import ItemDrawer from './ItemDrawer'
 import ImportDialog from './ImportDialog'
+import AssignDialog from './AssignDialog'
 import { qs } from './api'
 
 // Only worth a word when something is off: new and working items show nothing.
@@ -9,8 +10,10 @@ const NOTEWORTHY = new Set(['needs_repair', 'faulty', 'scrapped'])
 
 export default function Inventory({ api, meta, category, can, onChanged }) {
   const toast = useToast()
-  const cat = category.key
-  const I = CAT_ICON[cat]
+  const all = category.key === 'all'
+  const cat = all ? '' : category.key
+  const I = all ? Icon.list : CAT_ICON[cat]
+  const short = useMemo(() => Object.fromEntries(meta.categories.map((c) => [c.key, c.short])), [meta])
   const condLabels = useMemo(() => Object.fromEntries(meta.conditions.map((c) => [c.key, c.label])), [meta])
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
@@ -19,6 +22,7 @@ export default function Inventory({ api, meta, category, can, onChanged }) {
   const [lowOnly, setLowOnly] = useState(false)
   const [open, setOpen] = useState(null) // null | 'new' | item
   const [importing, setImporting] = useState(false)
+  const [assigning, setAssigning] = useState(false)
   const [confirm, setConfirm] = useState(null)
   const [busy, setBusy] = useState(false)
   const [pending, setPending] = useState({})
@@ -26,7 +30,7 @@ export default function Inventory({ api, meta, category, can, onChanged }) {
 
   const load = useCallback(() => {
     setError('')
-    return api.get('/inventory', { category: cat, sort: 'name' }).then((r) => setItems(r.items), (e) => setError(e.message))
+    return api.get('/inventory', { category: cat || undefined, sort: 'name' }).then((r) => setItems(r.items), (e) => setError(e.message))
   }, [api, cat])
   useEffect(() => { load() }, [load])
   const changed = () => { load(); onChanged() }
@@ -35,11 +39,11 @@ export default function Inventory({ api, meta, category, can, onChanged }) {
     const k = (e) => {
       if (e.target.closest('input, textarea, select, [role=dialog]')) return
       if (e.key === '/') { e.preventDefault(); searchRef.current?.focus() }
-      if (e.key === 'n' && can.manage) { e.preventDefault(); setOpen('new') }
+      if (e.key === 'n' && can.manage && !all) { e.preventDefault(); setOpen('new') }
     }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
-  }, [can.manage])
+  }, [can.manage, all])
 
   const shown = useMemo(() => {
     if (!items) return []
@@ -71,7 +75,7 @@ export default function Inventory({ api, meta, category, can, onChanged }) {
   }
   const exportAs = async (ext) => {
     try {
-      const name = await api.download(`/inventory/export.${ext}${qs({ category: cat, q, type, low: lowOnly ? 1 : '' })}`, `inventory.${ext}`)
+      const name = await api.download(`/inventory/export.${ext}${qs({ category: cat || undefined, q, type, low: lowOnly ? 1 : '' })}`, `inventory.${ext}`)
       toast(`Saved ${name}`)
     } catch (e) { toast(e.message, 'error') }
   }
@@ -86,12 +90,13 @@ export default function Inventory({ api, meta, category, can, onChanged }) {
         <span className="tile-icon"><I /></span>
         <div className="cat-title">
           <h1>{category.label}</h1>
-          <p className="muted">{items ? (items.length ? `${items.length} ${items.length === 1 ? 'item' : 'items'}` : 'Nothing here yet') : 'Loading…'}</p>
+          <p className="muted">{items ? (items.length ? `${items.length} ${items.length === 1 ? 'item' : 'items'}${all ? ' in every group' : ''}` : 'Nothing here yet') : 'Loading…'}</p>
         </div>
         <div className="cat-actions">
-          {can.manage && <button className="btn primary" onClick={() => setOpen('new')}><Icon.plus /><span>Add</span></button>}
+          {can.assign && items && items.length > 0 && <button className="btn ghost" onClick={() => setAssigning(true)}><Icon.send /><span>Assign to project</span></button>}
+          {can.manage && !all && <button className="btn primary" onClick={() => setOpen('new')}><Icon.plus /><span>Add</span></button>}
           <Menu label="More" icon={Icon.more} iconOnly>
-            {can.manage && <button role="menuitem" onClick={() => setImporting(true)}><Icon.upload /><span>Import a CSV<em>Many items at once</em></span></button>}
+            {can.manage && !all && <button role="menuitem" onClick={() => setImporting(true)}><Icon.upload /><span>Import a CSV<em>Many items at once</em></span></button>}
             <button role="menuitem" onClick={() => exportAs('pdf')}><Icon.file /><span>Download PDF<em>What is on screen, ready to print</em></span></button>
             <button role="menuitem" onClick={() => exportAs('xlsx')}><Icon.sheet /><span>Download Excel<em>Every detail, with filters</em></span></button>
           </Menu>
@@ -117,9 +122,9 @@ export default function Inventory({ api, meta, category, can, onChanged }) {
           : !items.length ? (
             <div className="empty big">
               <span className="tile-icon lg"><I /></span>
-              <h3>Nothing in {category.label.toLowerCase()} yet</h3>
+              <h3>{all ? 'The store is empty' : `Nothing in ${category.label.toLowerCase()} yet`}</h3>
               <p className="muted">Add the first one: a name and how many is enough.</p>
-              {can.manage && <div className="row-center"><button className="btn primary" onClick={() => setOpen('new')}><Icon.plus /><span>Add the first item</span></button><button className="link" onClick={() => setImporting(true)}><Icon.upload />or import a CSV</button></div>}
+              {can.manage && !all && <div className="row-center"><button className="btn primary" onClick={() => setOpen('new')}><Icon.plus /><span>Add the first item</span></button><button className="link" onClick={() => setImporting(true)}><Icon.upload />or import a CSV</button></div>}
             </div>
           ) : !shown.length ? (
             <div className="empty"><p className="muted">Nothing matches.</p><button className="link" onClick={() => { setQ(''); setType(''); setLowOnly(false) }}>Show everything</button></div>
@@ -129,8 +134,9 @@ export default function Inventory({ api, meta, category, can, onChanged }) {
                 <li key={d._id} className={d.low ? 'is-low' : ''}>
                   <button className="row-main" onClick={() => setOpen(d)}>
                     <b>{d.name}</b>
-                    <span>{[[d.make, d.model].filter(Boolean).join(' '), d.location].filter(Boolean).join(' · ') || d.type || d.ref}</span>
+                    <span>{[all && short[d.category], [d.make, d.model].filter(Boolean).join(' '), d.location].filter(Boolean).join(' · ') || d.type || d.ref}</span>
                   </button>
+                  {d.inProjects > 0 && <span className="in-proj" title="Out in projects, with tags">{fmtNum(d.inProjects)} in projects</span>}
                   {NOTEWORTHY.has(d.condition) && <Condition value={d.condition} labels={condLabels} />}
                   <div className="count">
                     {can.manage && <button onClick={() => adjust(d, -1)} disabled={d.quantity <= 0 || pending[d._id]} aria-label={`One less ${d.name}`}><Icon.minus /></button>}
@@ -142,7 +148,8 @@ export default function Inventory({ api, meta, category, can, onChanged }) {
             </ul>
           )}
 
-      {open && <ItemDrawer api={api} meta={meta} category={category} item={open === 'new' ? null : open} can={can} onClose={() => setOpen(null)} onSaved={changed} onDelete={(d) => setConfirm(d)} />}
+      {open && <ItemDrawer api={api} meta={meta} category={all && open !== 'new' ? meta.categories.find((c) => c.key === open.category) || category : category} item={open === 'new' ? null : open} can={can} onClose={() => setOpen(null)} onSaved={changed} onDelete={(d) => setConfirm(d)} />}
+      {assigning && <AssignDialog api={api} meta={meta} category={all ? null : category} onClose={() => setAssigning(false)} onDone={changed} />}
       {importing && <ImportDialog api={api} meta={meta} category={category} onClose={() => setImporting(false)} onDone={changed} />}
       {confirm && <Confirm title={`Delete ${confirm.name}?`} text="It is removed from the inventory for good, with its history." onConfirm={remove} onClose={() => setConfirm(null)} busy={busy} />}
     </div>

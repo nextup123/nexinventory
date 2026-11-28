@@ -9,6 +9,8 @@ export const Icon = {
   panel: svg(<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 7h8M8 11h3M13 11h3M8 15h8" /></>),
   robot: svg(<><path d="M6 20h8" /><path d="M10 20v-4l-3-5 4-4 5 3" /><circle cx="16.5" cy="10" r="1.6" /><path d="M18 11.5l2 2.5" /><circle cx="7" cy="11" r="1.2" /></>),
   plus: svg(<path d="M12 5v14M5 12h14" />),
+  list: svg(<><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></>),
+  send: svg(<><path d="M4 12h13M12 6l6 6-6 6" /><path d="M20 5v14" /></>),
   minus: svg(<path d="M5 12h14" />),
   search: svg(<><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></>),
   upload: svg(<><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5" /><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3" /></>),
